@@ -44,6 +44,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
+omit = ["*/__main__.py"]  # a two-line shim around cli.main, which is tested
 
 [tool.ruff]
 line-length = 100
