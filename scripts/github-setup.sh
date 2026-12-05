@@ -45,7 +45,10 @@ EOF
 
 ruleset=.github/rulesets/protect-main.json
 name="$(sed -n -E 's/^  "name": "(.*)",$/\1/p' "$ruleset")"
-id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>/dev/null || true)"
+# On an error, gh still prints the error body to stdout, so keep the output only on success.
+if ! id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>/dev/null)"; then
+  id=""
+fi
 if [[ -n "$id" ]]; then
   step "ruleset \"$name\" (update)" gh api --method PUT "repos/$repo/rulesets/$id" --silent --input "$ruleset"
 else
