@@ -7,8 +7,8 @@ One or two sentences on what Template App does and who it's for.
 
 This repository is a GitHub template. It sets up a Python 3.15 project managed with uv,
 plus the tooling NoNews and Hearth share: ruff, strict mypy, pytest with an 80% coverage
-floor, pre-commit with gitleaks, CI, Dependabot with auto-merge, CodeQL and a ruleset
-that protects `main`.
+floor, pre-commit with gitleaks, CI, Dependabot with auto-merge, CodeQL, a Claude review
+of every pull request, and rulesets that protect `main`.
 
 1. On GitHub, choose **Use this template → Create a new repository**, or run
    `gh repo create <name> --template JustinGOrefice/project-template --private --clone`.
@@ -17,10 +17,16 @@ that protects `main`.
    license year and the commit email to your GitHub noreply address, locks and installs
    the dependencies, installs the git hooks, runs every check and deletes itself and
    this section.
-3. Commit the result, push, and run `scripts/github-setup.sh` once. It applies the repository
+3. Set up the Claude review: install the [Claude GitHub App](https://github.com/apps/claude)
+   on the repository, make a token with `claude setup-token`, and store it with
+   `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. The rulesets require the review, so without
+   these no pull request can merge.
+4. Commit the result, push, and run `scripts/github-setup.sh` once. It applies the repository
    settings (squash and rebase merges only, auto-merge, delete merged branches, Dependabot
-   security updates, secret scanning) and the "Protect main" ruleset in
-   [.github/rulesets/protect-main.json](.github/rulesets/protect-main.json).
+   security updates, secret scanning) and the rulesets in [.github/rulesets/](.github/rulesets/):
+   "Protect main" (required checks, resolved threads) and "Require an approval" (one
+   approval, which Dependabot bypasses so its updates still merge themselves). It also
+   checks for the review's secret.
 
 Not using Python? Delete `src/`, `tests/`, `pyproject.toml`, `uv.lock`, `uv.toml` and
 `.python-version`, and replace the Python jobs in `ci.yml`, the local hooks in
@@ -55,13 +61,20 @@ Every check runs again in CI. `main` is protected: changes go through a pull req
 checks must pass, and pull requests are squash-merged. Dependabot opens weekly pull
 requests. Minor and patch updates merge themselves once CI passes; majors wait for review.
 
+Claude reviews each pull request ([claude-review.yml](.github/workflows/claude-review.yml)).
+It comments inline on each problem it finds, or approves the pull request if it finds
+none. Merging needs that approval and every review thread resolved. Each push dismisses an
+earlier approval and starts a new review. Claude skips drafts, Dependabot's pull requests
+and any pull request that changes the workflow file, because the action runs only the copy
+on `main`.
+
 ## Layout
 
 ```
 src/template_app/   the package
 tests/              pytest tests
 scripts/            maintenance scripts
-.github/            CI workflows, Dependabot, issue and PR templates, ruleset
+.github/            CI workflows, Dependabot, issue and PR templates, rulesets
 ```
 
 ## License

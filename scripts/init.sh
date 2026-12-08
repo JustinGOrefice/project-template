@@ -103,5 +103,5 @@ Done. Review the staged changes with \`git diff --cached\`, then:
 
   git commit -m "Initialize $display from template"
   git push
-  scripts/github-setup.sh     # repository settings and the "Protect main" ruleset
+  scripts/github-setup.sh     # repository settings, rulesets, Claude review secret
 EOF
