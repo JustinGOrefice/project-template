@@ -32,10 +32,10 @@ step() {
   fi
 }
 
-step "merge settings (squash or rebase, auto-merge, delete merged branches)" \
+step "merge settings (squash or rebase, auto-merge, update branch, delete merged branches)" \
   gh api --method PATCH "repos/$repo" --silent \
     -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=true \
-    -F allow_auto_merge=true -F delete_branch_on_merge=true \
+    -F allow_auto_merge=true -F allow_update_branch=true -F delete_branch_on_merge=true \
     -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 
 step "Dependabot alerts" gh api --method PUT "repos/$repo/vulnerability-alerts" --silent
@@ -47,8 +47,22 @@ step "secret scanning and push protection" \
                            "secret_scanning_push_protection": {"status": "enabled"}}}
 EOF
 
+# SECURITY.md asks for reports through this. GitHub offers it on public repositories only.
+if [[ "$visibility" == "PUBLIC" ]]; then
+  step "private vulnerability reporting" \
+    gh api --method PUT "repos/$repo/private-vulnerability-reporting" --silent
+else
+  echo "  skip  private vulnerability reporting: public repositories only"
+fi
+
 for ruleset in .github/rulesets/*.json; do
   name="$(sed -n -E 's/^  "name": "(.*)",$/\1/p' "$ruleset")"
+  # CodeQL skips itself on a private repository (codeql.yml), and this rule would then
+  # wait for its results and block every merge. Re-run the script once it is public.
+  if [[ "$name" == "Code scanning" && "$visibility" != "PUBLIC" ]]; then
+    echo "  skip  ruleset \"$name\": CodeQL doesn't run on private repositories"
+    continue
+  fi
   # On an error, gh still prints the error body to stdout, so keep the output only on success.
   if ! id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>/dev/null)"; then
     id=""
