@@ -38,6 +38,20 @@ step "merge settings (squash or rebase, auto-merge, update branch, delete merged
     -F allow_auto_merge=true -F allow_update_branch=true -F delete_branch_on_merge=true \
     -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 
+# Workflows may use only GitHub's own actions, Claude's, the owner's, and the two
+# third-party ones the workflows need: setup-uv, and fetch-metadata for Dependabot's
+# auto-merge (not under the actions or github accounts that github_owned_allowed covers).
+owner="${repo%%/*}"
+step "allowed actions (GitHub's, Claude's, $owner's, setup-uv, fetch-metadata)" \
+  gh api --method PUT "repos/$repo/actions/permissions" --silent \
+    -F enabled=true -f allowed_actions=selected
+step "allowed actions list" \
+  gh api --method PUT "repos/$repo/actions/permissions/selected-actions" --silent --input - <<EOF
+{"github_owned_allowed": true, "verified_allowed": false,
+ "patterns_allowed": ["anthropics/claude-code-action@*", "astral-sh/setup-uv@*",
+                      "dependabot/fetch-metadata@*", "$owner/*"]}
+EOF
+
 step "Dependabot alerts" gh api --method PUT "repos/$repo/vulnerability-alerts" --silent
 step "Dependabot security updates" gh api --method PUT "repos/$repo/automated-security-fixes" --silent
 
