@@ -18,6 +18,8 @@ visibility="$(gh repo view --json visibility --jq .visibility)"
 echo "Configuring $repo ($visibility)"
 
 failed=0
+# GitHub refused a setting, which on a private repository usually means a paid plan.
+refused=0
 step() {
   local what="$1"; shift
   local out
@@ -26,6 +28,7 @@ step() {
   else
     echo "  FAIL  $what: $(head -n 1 <<<"$out")"
     failed=1
+    refused=1
   fi
 }
 
@@ -75,9 +78,10 @@ fi
 if [[ "$(gh api "repos/$repo" --jq .allow_auto_merge)" != "true" ]]; then
   echo "  FAIL  auto-merge is still off, so Dependabot updates won't merge themselves"
   failed=1
+  refused=1
 fi
 
-if [[ $failed -ne 0 && "$visibility" != "PUBLIC" ]]; then
+if [[ $refused -ne 0 && "$visibility" != "PUBLIC" ]]; then
   cat <<'EOF'
 
 Some settings were refused. On a private repository GitHub needs a paid plan for rulesets
