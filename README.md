@@ -37,8 +37,10 @@ of every pull request, and rulesets that protect `main`.
 
    Workflows may use GitHub's own actions (`actions/*`, `github/*`), Claude's and the
    `oven-sh/setup-bun` it runs, the owner's, `astral-sh/setup-uv` and
-   `dependabot/fetch-metadata`. Another action needs
-   adding to that list in `github-setup.sh` and in the repository's Actions settings.
+   `dependabot/fetch-metadata`, each pinned to a full commit SHA with its version in a
+   comment (`actions/checkout@3d3c42e… # v7.0.1`), so a tag its owner moves changes
+   nothing. Dependabot updates the two together. Another action needs adding to that list
+   in `github-setup.sh` and in the repository's Actions settings, and pinning the same way.
 
 Not using Python? Delete `src/`, `tests/`, `pyproject.toml`, `uv.lock`, `uv.toml` and
 `.python-version`, and replace the Python jobs in `ci.yml`, the local hooks in
@@ -71,7 +73,8 @@ uv run pytest                 # fails below 80% coverage
 
 Every check runs again in CI. `main` is protected: changes go through a pull request, the
 checks must pass, and pull requests are squash-merged. Dependabot opens weekly pull
-requests. Minor and patch updates merge themselves once CI passes; majors wait for review.
+requests. Minor and patch updates merge themselves once CI passes; majors wait for review,
+and so do updates to actions.
 
 Claude reviews each pull request ([claude-review.yml](.github/workflows/claude-review.yml)).
 It comments inline on each problem it finds, or approves the pull request if it finds

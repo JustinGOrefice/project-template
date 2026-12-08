@@ -43,9 +43,11 @@ step "merge settings (squash or rebase, auto-merge, update branch, delete merged
 # fetch-metadata for Dependabot's auto-merge (not under the actions or github accounts
 # that github_owned_allowed covers).
 owner="${repo%%/*}"
-step "allowed actions (GitHub's, Claude's, $owner's, setup-bun, setup-uv, fetch-metadata)" \
+# Each must also be pinned to a full commit SHA, as the workflows are, so a tag its
+# owner moves can't change what runs.
+step "allowed actions (GitHub's, Claude's, $owner's, setup-bun, setup-uv, fetch-metadata; pinned)" \
   gh api --method PUT "repos/$repo/actions/permissions" --silent \
-    -F enabled=true -f allowed_actions=selected
+    -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true
 step "allowed actions list" \
   gh api --method PUT "repos/$repo/actions/permissions/selected-actions" --silent --input - <<EOF
 {"github_owned_allowed": true, "verified_allowed": false,
