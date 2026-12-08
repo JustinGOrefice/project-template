@@ -63,10 +63,12 @@ requests. Minor and patch updates merge themselves once CI passes; majors wait f
 
 Claude reviews each pull request ([claude-review.yml](.github/workflows/claude-review.yml)).
 It comments inline on each problem it finds, or approves the pull request if it finds
-none. Merging needs that approval and every review thread resolved. Each push dismisses an
-earlier approval and starts a new review. Claude skips drafts, Dependabot's pull requests
-and any pull request that changes the workflow file, because the action runs only the copy
-on `main`.
+none. Merging needs that approval and every review thread resolved. Each push starts a
+new review, and the approval has to come after the last push. GitHub keeps an earlier
+approval when a push leaves the pull request's diff as it was, such as merging `main`
+into the branch, so the ruleset asks for the last push to be approved as well. Claude
+skips drafts, Dependabot's pull requests and any pull request that changes the workflow
+file, because the action runs only the copy on `main`.
 
 ## Layout
 
