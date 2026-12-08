@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Apply the repository settings and the "Protect main" ruleset to this clone's GitHub
-# repository. Safe to re-run: it updates the ruleset in place when it already exists.
+# Apply the repository settings and the rulesets in .github/rulesets/ to this clone's
+# GitHub repository, and check for the Claude review's secret. Safe to re-run: it updates
+# each ruleset in place when it already exists.
 #
 #   scripts/github-setup.sh
 #
@@ -43,16 +44,31 @@ step "secret scanning and push protection" \
                            "secret_scanning_push_protection": {"status": "enabled"}}}
 EOF
 
-ruleset=.github/rulesets/protect-main.json
-name="$(sed -n -E 's/^  "name": "(.*)",$/\1/p' "$ruleset")"
-# On an error, gh still prints the error body to stdout, so keep the output only on success.
-if ! id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>/dev/null)"; then
-  id=""
-fi
-if [[ -n "$id" ]]; then
-  step "ruleset \"$name\" (update)" gh api --method PUT "repos/$repo/rulesets/$id" --silent --input "$ruleset"
+for ruleset in .github/rulesets/*.json; do
+  name="$(sed -n -E 's/^  "name": "(.*)",$/\1/p' "$ruleset")"
+  # On an error, gh still prints the error body to stdout, so keep the output only on success.
+  if ! id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>/dev/null)"; then
+    id=""
+  fi
+  if [[ -n "$id" ]]; then
+    step "ruleset \"$name\" (update)" gh api --method PUT "repos/$repo/rulesets/$id" --silent --input "$ruleset"
+  else
+    step "ruleset \"$name\" (create)" gh api --method POST "repos/$repo/rulesets" --silent --input "$ruleset"
+  fi
+done
+
+# The rulesets require Claude's review (.github/workflows/claude-review.yml), which can't
+# run without this secret. The Claude GitHub App can't be checked from here.
+if gh secret list --json name --jq '.[].name' 2>/dev/null | grep -qx CLAUDE_CODE_OAUTH_TOKEN; then
+  echo "  ok    secret CLAUDE_CODE_OAUTH_TOKEN for the Claude review"
 else
-  step "ruleset \"$name\" (create)" gh api --method POST "repos/$repo/rulesets" --silent --input "$ruleset"
+  cat <<'EOF'
+  FAIL  secret CLAUDE_CODE_OAUTH_TOKEN is missing, so the required Claude review fails and
+        no pull request can merge. Make a token with `claude setup-token`, then run
+        `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. Also install the Claude GitHub App on the
+        repository: https://github.com/apps/claude
+EOF
+  failed=1
 fi
 
 # GitHub can accept allow_auto_merge without turning it on, so read it back.

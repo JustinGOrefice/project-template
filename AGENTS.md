@@ -29,6 +29,10 @@ of them fail.
 ## Git and GitHub
 
 - `main` is protected. Work on a branch and open a pull request; it is squash-merged.
+- Claude reviews each pull request, and merging needs its approval and every thread
+  resolved. When you fix a finding, reply on its thread with what changed and in which
+  commit, then resolve it. When you decline one, or it needs the owner's decision, reply
+  with why and leave it open.
 - Commit as the GitHub noreply address already set in the local git config. Don't commit
   under a personal email address.
 - Never commit secrets. `.env` is ignored; document new variables in `.env.example`.

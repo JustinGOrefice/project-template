@@ -20,6 +20,21 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  # The hook versions in .pre-commit-config.yaml. The ruff, mypy and pytest
+  # hooks run through uv, so they follow uv.lock; this keeps the rest current.
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      pre-commit:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # The secret-scan job in ci.yml pins gitleaks by version and checksum.
+      # Bump both by hand, together, rather than let one drift from the other.
+      - dependency-name: "*gitleaks*"
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
