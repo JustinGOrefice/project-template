@@ -73,15 +73,21 @@ fi
 
 for ruleset in .github/rulesets/*.json; do
   name="$(sed -n -E 's/^  "name": "(.*)",$/\1/p' "$ruleset")"
-  # CodeQL skips itself on a private repository (codeql.yml), and this rule would then
-  # wait for its results and block every merge. Re-run the script once it is public.
-  if [[ "$name" == "Code scanning" && "$visibility" != "PUBLIC" ]]; then
-    echo "  skip  ruleset \"$name\": CodeQL doesn't run on private repositories"
-    continue
-  fi
   # On an error, gh still prints the error body to stdout, so keep the output only on success.
   if ! id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>/dev/null)"; then
     id=""
+  fi
+  # CodeQL skips itself on a private repository (codeql.yml), and this rule would then
+  # wait for its results and block every merge, with no bypass. So a repository that is
+  # private has it removed, if it had it from being public. Re-run once it is public.
+  if [[ "$name" == "Code scanning" && "$visibility" != "PUBLIC" ]]; then
+    if [[ -n "$id" ]]; then
+      step "ruleset \"$name\" (removed: CodeQL doesn't run on private repositories)" \
+        gh api --method DELETE "repos/$repo/rulesets/$id" --silent
+    else
+      echo "  skip  ruleset \"$name\": CodeQL doesn't run on private repositories"
+    fi
+    continue
   fi
   if [[ -n "$id" ]]; then
     step "ruleset \"$name\" (update)" gh api --method PUT "repos/$repo/rulesets/$id" --silent --input "$ruleset"
