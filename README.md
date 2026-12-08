@@ -42,8 +42,8 @@ of every pull request, and rulesets that protect `main`.
 
 Not using Python? Delete `src/`, `tests/`, `pyproject.toml`, `uv.lock`, `uv.toml` and
 `.python-version`, and replace the Python jobs in `ci.yml`, the local hooks in
-`.pre-commit-config.yaml` and the `uv` entry in `dependabot.yml`. The rest is
-language-neutral.
+`.pre-commit-config.yaml` and the `uv` entry in `dependabot.yml`. The rest of the
+template is language-neutral.
 
 **Private repositories on a free plan:** GitHub doesn't enforce rulesets, auto-merge,
 CodeQL or dependency review there. The CodeQL and dependency-review jobs skip themselves
