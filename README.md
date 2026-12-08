@@ -97,3 +97,5 @@ scripts/            maintenance scripts
 ## License
 
 [MIT](LICENSE)
+
+<!-- test: Claude review under required SHA pinning; this PR will be closed -->
