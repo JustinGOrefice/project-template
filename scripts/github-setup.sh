@@ -38,17 +38,19 @@ step "merge settings (squash or rebase, auto-merge, update branch, delete merged
     -F allow_auto_merge=true -F allow_update_branch=true -F delete_branch_on_merge=true \
     -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 
-# Workflows may use only GitHub's own actions, Claude's, the owner's, and the two
-# third-party ones the workflows need: setup-uv, and fetch-metadata for Dependabot's
-# auto-merge (not under the actions or github accounts that github_owned_allowed covers).
+# Workflows may use only GitHub's own actions, Claude's (with setup-bun, which it runs),
+# the owner's, and the two third-party ones the workflows need: setup-uv, and
+# fetch-metadata for Dependabot's auto-merge (not under the actions or github accounts
+# that github_owned_allowed covers).
 owner="${repo%%/*}"
-step "allowed actions (GitHub's, Claude's, $owner's, setup-uv, fetch-metadata)" \
+step "allowed actions (GitHub's, Claude's, $owner's, setup-bun, setup-uv, fetch-metadata)" \
   gh api --method PUT "repos/$repo/actions/permissions" --silent \
     -F enabled=true -f allowed_actions=selected
 step "allowed actions list" \
   gh api --method PUT "repos/$repo/actions/permissions/selected-actions" --silent --input - <<EOF
 {"github_owned_allowed": true, "verified_allowed": false,
- "patterns_allowed": ["anthropics/claude-code-action@*", "astral-sh/setup-uv@*",
+ "patterns_allowed": ["anthropics/claude-code-action@*", "oven-sh/setup-bun@*",
+                      "astral-sh/setup-uv@*",
                       "dependabot/fetch-metadata@*", "$owner/*"]}
 EOF
 

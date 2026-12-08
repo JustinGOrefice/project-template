@@ -35,8 +35,9 @@ of every pull request, and rulesets that protect `main`.
    `claude-review.yml`: Claude skips it, because the action runs only the copy on `main`.
    Everything else applies to them too.
 
-   Workflows may use GitHub's own actions (`actions/*`, `github/*`), Claude's, the
-   owner's, `astral-sh/setup-uv` and `dependabot/fetch-metadata`. Another action needs
+   Workflows may use GitHub's own actions (`actions/*`, `github/*`), Claude's and the
+   `oven-sh/setup-bun` it runs, the owner's, `astral-sh/setup-uv` and
+   `dependabot/fetch-metadata`. Another action needs
    adding to that list in `github-setup.sh` and in the repository's Actions settings.
 
 Not using Python? Delete `src/`, `tests/`, `pyproject.toml`, `uv.lock`, `uv.toml` and
