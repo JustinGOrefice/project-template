@@ -22,11 +22,23 @@ of every pull request, and rulesets that protect `main`.
    `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. The rulesets require the review, so without
    these no pull request can merge.
 4. Commit the result, push, and run `scripts/github-setup.sh` once. It applies the repository
-   settings (squash and rebase merges only, auto-merge, delete merged branches, Dependabot
-   security updates, secret scanning) and the rulesets in [.github/rulesets/](.github/rulesets/):
-   "Protect main" (required checks, resolved threads) and "Require an approval" (one
-   approval, which Dependabot bypasses so its updates still merge themselves). It also
-   checks for the review's secret.
+   settings (squash and rebase merges only, auto-merge, the "Update branch" button, delete
+   merged branches, Dependabot security updates, secret scanning, the private
+   vulnerability reporting that [SECURITY.md](SECURITY.md) points to, and which actions
+   workflows may use) and the rulesets in [.github/rulesets/](.github/rulesets/):
+   "Protect main" (required checks, resolved threads, no bypass), "Require an approval"
+   (one approval, which Dependabot and the repository's admins can bypass) and "Code
+   scanning" (no merge while CodeQL finds a high or critical security alert or an error;
+   public repositories only). It also checks for the review's secret.
+
+   Admins can bypass only the approval. They need to for a pull request that changes
+   `claude-review.yml`: Claude skips it, because the action runs only the copy on `main`.
+   Everything else applies to them too.
+
+   Workflows may use GitHub's own actions (`actions/*`, `github/*`), Claude's and the
+   `oven-sh/setup-bun` it runs, the owner's, `astral-sh/setup-uv` and
+   `dependabot/fetch-metadata`. Another action needs
+   adding to that list in `github-setup.sh` and in the repository's Actions settings.
 
 Not using Python? Delete `src/`, `tests/`, `pyproject.toml`, `uv.lock`, `uv.toml` and
 `.python-version`, and replace the Python jobs in `ci.yml`, the local hooks in

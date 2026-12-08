@@ -32,11 +32,27 @@ step() {
   fi
 }
 
-step "merge settings (squash or rebase, auto-merge, delete merged branches)" \
+step "merge settings (squash or rebase, auto-merge, update branch, delete merged branches)" \
   gh api --method PATCH "repos/$repo" --silent \
     -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=true \
-    -F allow_auto_merge=true -F delete_branch_on_merge=true \
+    -F allow_auto_merge=true -F allow_update_branch=true -F delete_branch_on_merge=true \
     -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
+
+# Workflows may use only GitHub's own actions, Claude's (with setup-bun, which it runs),
+# the owner's, and the two third-party ones the workflows need: setup-uv, and
+# fetch-metadata for Dependabot's auto-merge (not under the actions or github accounts
+# that github_owned_allowed covers).
+owner="${repo%%/*}"
+step "allowed actions (GitHub's, Claude's, $owner's, setup-bun, setup-uv, fetch-metadata)" \
+  gh api --method PUT "repos/$repo/actions/permissions" --silent \
+    -F enabled=true -f allowed_actions=selected
+step "allowed actions list" \
+  gh api --method PUT "repos/$repo/actions/permissions/selected-actions" --silent --input - <<EOF
+{"github_owned_allowed": true, "verified_allowed": false,
+ "patterns_allowed": ["anthropics/claude-code-action@*", "oven-sh/setup-bun@*",
+                      "astral-sh/setup-uv@*",
+                      "dependabot/fetch-metadata@*", "$owner/*"]}
+EOF
 
 step "Dependabot alerts" gh api --method PUT "repos/$repo/vulnerability-alerts" --silent
 step "Dependabot security updates" gh api --method PUT "repos/$repo/automated-security-fixes" --silent
@@ -47,11 +63,31 @@ step "secret scanning and push protection" \
                            "secret_scanning_push_protection": {"status": "enabled"}}}
 EOF
 
+# SECURITY.md asks for reports through this. GitHub offers it on public repositories only.
+if [[ "$visibility" == "PUBLIC" ]]; then
+  step "private vulnerability reporting" \
+    gh api --method PUT "repos/$repo/private-vulnerability-reporting" --silent
+else
+  echo "  skip  private vulnerability reporting: public repositories only"
+fi
+
 for ruleset in .github/rulesets/*.json; do
   name="$(sed -n -E 's/^  "name": "(.*)",$/\1/p' "$ruleset")"
   # On an error, gh still prints the error body to stdout, so keep the output only on success.
   if ! id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id" 2>/dev/null)"; then
     id=""
+  fi
+  # CodeQL skips itself on a private repository (codeql.yml), and this rule would then
+  # wait for its results and block every merge, with no bypass. So a repository that is
+  # private has it removed, if it had it from being public. Re-run once it is public.
+  if [[ "$name" == "Code scanning" && "$visibility" != "PUBLIC" ]]; then
+    if [[ -n "$id" ]]; then
+      step "ruleset \"$name\" (removed: CodeQL doesn't run on private repositories)" \
+        gh api --method DELETE "repos/$repo/rulesets/$id" --silent
+    else
+      echo "  skip  ruleset \"$name\": CodeQL doesn't run on private repositories"
+    fi
+    continue
   fi
   if [[ -n "$id" ]]; then
     step "ruleset \"$name\" (update)" gh api --method PUT "repos/$repo/rulesets/$id" --silent --input "$ruleset"
